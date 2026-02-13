@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Miguel Caronan — Presence</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg-1: #0f1113;
+    --bg-2: #15181a;
+    --accent: #d4af37;
+    --muted: #9aa3ad;
+    --glass: rgba(255,255,255,0.03);
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:"Inter",system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    color:#f6f6f6;
+    background:linear-gradient(180deg,var(--bg-1),var(--bg-2));
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+
+  /* Respect reduced motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+    #ambient { display: none !important; }
+  }
+
+  /* Ambient canvas sits behind everything */
+  #ambient{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    mix-blend-mode:screen;
+    opacity:0.12;
+  }
+
+  /* NAV */
+  nav{
+    position:fixed;
+    top:18px;
+    left:0;
+    right:0;
+    display:flex;
+    justify-content:center;
+    z-index:60;
+    pointer-events:auto;
+  }
+  nav .navwrap{
+    display:flex;
+    gap:20px;
+    background:rgba(12,14,15,0.55);
+    padding:8px 18px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,0.04);
+    box-shadow:0 6px 18px rgba(0,0,0,0.6);
+    align-items:center;
+    backdrop-filter: blur(6px) saturate(1.05);
+  }
+  nav a{
+    color:#eaf2ff;
+    text-decoration:none;
+    font-weight:600;
+    padding:6px 10px;
+    border-radius:8px;
+    transition:all .28s ease;
+    position:relative;
+    font-size:0.95rem;
+  }
+  nav a::after{
+    content:"";
+    position:absolute;
+    left:8px; right:8px;
+    bottom:-6px;
+    height:3px;
+    background:linear-gradient(90deg,var(--accent),#ffd77a88);
+    border-radius:2px;
+    transform:scaleX(0);
+    transform-origin:left center;
+    transition:transform .28s ease;
+  }
+  nav a:hover{ color:var(--accent); transform:translateY(-2px)}
+  nav a:hover::after{ transform:scaleX(1)}
+  /* header hero */
+  header.hero{
+    position:relative;
+    height:92vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    z-index:10;
+    overflow:hidden;
+    padding:30px;
+  }
+  .hero-inner{ max-width:1100px; width:100%; z-index:5; position:relative}
+  h1{
+    font-family:"Playfair Display",serif;
+    font-size:clamp(3rem,7vw,6rem);
+    color:var(--accent);
+    margin:0;
+    letter-spacing:-1px;
+    text-shadow:0 6px 22px rgba(212,175,55,0.08);
+  }
+  p.lead{
+    margin-top:14px;
+    color:var(--muted);
+    font-size:1.1rem;
+  }
+  /* subtle hero parallax image overlay */
+  .hero-photo{
+    position:absolute;
+    right:6%;
+    bottom:4%;
+    width:360px;
+    max-width:36%;
+    min-width:240px;
+    border-radius:12px;
+    overflow:hidden;
+    box-shadow: 0 30px 80px rgba(3,3,3,0.6), 0 1px 0 rgba(255,255,255,0.02) inset;
+    transition:transform .6s cubic-bezier(.2,.9,.2,1), box-shadow .4s ease;
+    border:1px solid rgba(255,255,255,0.04);
+    backdrop-filter: blur(2px);
+  }
+  .hero-photo img{ display:block; width:100%; height:100%; object-fit:cover; transform:scale(1); transition:transform .8s ease}
+  .hero-photo:hover{ transform:translateY(-10px) scale(1.02); box-shadow: 0 40px 100px rgba(0,0,0,0.7)}
+  .hero-photo:hover img{ transform:scale(1.06); filter:brightness(1.03) saturate(1.05)}
+
+  main{position:relative; z-index:10}
+
+  /* sections */
+  section{
+    padding:70px 0 90px;
+    position:relative;
+    transition: transform 0.6s ease, filter 0.6s ease, opacity 0.6s ease;
+  }
+
+  /* reduced motion: disable heavy transforms */
+  @media (prefers-reduced-motion: reduce) {
+    section { transition: none !important; }
+  }
+
+  .container{
+    width:92%;
+    max-width:1200px;
+    margin:auto;
+  }
+
+  .section-title{
+    margin-bottom:18px;
+    display:flex;
+    align-items:end;
+    gap:18px;
+  }
+  .subtitle{ color:var(--muted); margin-bottom:26px; font-size:1.05rem}
+
+  /* grid */
+  .grid{
+    display:grid;
+    gap:26px;
+    grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));
+    align-items:start;
+  }
+
+  .card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px;
+    overflow:hidden;
+    border:1px solid rgba(255,255,255,0.04);
+    transition:transform .45s cubic-bezier(.2,.9,.2,1), box-shadow .35s ease;
+    box-shadow: 0 12px 26px rgba(2,4,6,0.6);
+    position:relative;
+    outline: none;
+  }
+  .card img{ display:block; width:100%; height:100%; object-fit:cover; transition:transform .8s ease, filter .4s ease}
+  .card:hover{ transform:translateY(-10px); box-shadow: 0 30px 70px rgba(0,0,0,0.7)}
+  .card:hover img{ transform:scale(1.06); filter:brightness(1.05)}
+  .card .caption{
+    padding:14px;
+    color:var(--muted);
+    font-size:0.95rem;
+  }
+
+  /* reveal classes (moved from JS injection) */
+  .reveal-hidden{ opacity:0; transform:translateY(28px); }
+  .reveal{ opacity:1 !important; transform:none !important; transition:opacity .9s ease, transform .9s cubic-bezier(.2,.9,.2,1); }
+
+  /* small glow accent for headings */
+  .glow{ text-shadow:0 6px 24px rgba(212,175,55,0.08) }
+
+  /* values grid */
+  .values-grid{ display:flex; gap:22px; flex-wrap:wrap; justify-content:center }
+  .value-pill{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px;
+    padding:26px 36px;
+    min-width:160px;
+    text-align:center;
+    border:1px solid rgba(255,255,255,0.04);
+    box-shadow:0 10px 30px rgba(2,6,8,0.6);
+    transition:transform .3s ease, box-shadow .3s ease;
+  }
+  .value-pill h3{ margin:0 0 6px 0; color:var(--accent) }
+  .value-pill p{ margin:0; color:var(--muted) }
+
+  /* overlay for page transitions */
+  #overlay{
+    position:fixed;
+    inset:0;
+    background:linear-gradient(180deg, rgba(10,10,10,0.95), rgba(20,20,20,0.95));
+    z-index:120;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .45s ease;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  #overlay.show{ opacity:1; pointer-events:auto }
+
+  #overlay .ring{
+    width:80px;height:80px;border-radius:999px;border:4px solid rgba(212,175,55,0.12);
+    box-shadow:0 0 30px rgba(212,175,55,0.08) inset, 0 8px 40px rgba(0,0,0,0.6);
+    animation:spin 2.6s linear infinite;
+  }
+  @keyframes spin{ from{transform:rotate(0)} to{transform:rotate(360deg)} }
+
+  /* small responsive tweaks */
+  @media (max-width:900px){
+    .hero-photo{ position:static; width:80%; margin:20px auto 0; }
+    header.hero{ min-height:60vh; padding:50px 20px }
+  }
+  @media (max-width:520px){
+    nav .navwrap{ gap:10px; padding:6px 10px }
+    .card .caption{ font-size:0.88rem }
+    .value-pill{ padding:18px }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="ambient" aria-hidden="true"></canvas>
+
+<nav>
+  <div class="navwrap" role="navigation" aria-label="Main">
+    <a href="#vision">Vision</a>
+    <a href="#love">My Love</a>
+    <a href="#cats">Cats</a>
+    <a href="#about">About</a>
+    <a href="#values">Values</a>
+  </div>
+</nav>
+
+<div id="overlay" aria-hidden="true">
+  <div class="ring" aria-hidden="true"></div>
+</div>
+
+<header class="hero" id="top" role="img" aria-label="Hero">
+  <div class="hero-inner container">
+    <h1 class="glow">Miguel Caronan</h1>
+    <p class="lead subtitle">Engineer • Builder • Cat Father — building with intention</p>
+  </div>
+
+  <div class="hero-photo" id="heroPhoto" aria-hidden="true">
+    <img loading="lazy" src="myimages/mywife3.jpg" alt="Portrait">
+  </div>
+</header>
+
+<main>
+
+<section id="vision" aria-labelledby="visionTitle">
+  <div class="container">
+    <div class="section-title">
+      <h2 id="visionTitle" class="glow">Vision — Sunset Archive</h2>
+    </div>
+    <p class="subtitle">Calm mind. Clear direction. Long horizon.</p>
+
+    <div class="grid" id="visionGrid">
+      <article class="card reveal-hidden" data-parallax data-speed="0.18" role="button" tabindex="0">
+        <img loading="lazy" src="myimages/IMG_20251228_171912 (1).jpg" alt="Sunset 1">
+        <div class="caption">Sunset — memory</div>
+      </article>
+
+      <article class="card reveal-hidden" data-parallax data-speed="0.12" role="button" tabindex="0">
+        <img loading="lazy" src="myimages/IMG_20251228_172004 (1).jpg" alt="Sunset 2">
+        <div class="caption">Sunset — reflection</div>
+      </article>
+
+      <article class="card reveal-hidden" data-parallax data-speed="0.22" role="button" tabindex="0">
+        <img loading="lazy" src="myimages/IMG_20251228_172505 (1).jpg" alt="Sunset 3">
+        <div class="caption">Sunset — horizon</div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="love" aria-labelledby="loveTitle">
+  <div class="container">
+    <div class="section-title">
+      <h2 id="loveTitle" class="glow">My Love — Her Collection</h2>
+    </div>
+    <p class="subtitle">Second Home.</p>
+
+    <div class="grid" id="loveGrid">
+      <article class="card reveal-hidden" role="button" tabindex="0">
+        <img loading="lazy" src="myimages/0b10b79a-7852-4fdd-abea-164133787d4d.jpg" alt="Her 1">
+        <div class="caption">Portrait</div>
+      </article>
+
+      <article class="card reveal-hidden" role="button" tabindex="0">
+        <img loading="lazy" src="myimages/826cec40-c228-449a-bf48-01b1c3f668e7.jpg" alt="Her 2">
+        <div class="caption">Quiet gaze</div>
+      </article>
+
+      <article class="card reveal-hidden" role="button" tabindex="0">
+        <img loading="lazy" src="myimages/IMG_20260121_222009.jpg" alt="Her 3">
+        <div class="caption">Glasses portrait</div>
+      </article>
+
+      <article class="card reveal-hidden" role="button" tabindex="0">
+        <img loading="lazy" src="myimages/mywife2.jpg" alt="Her 4">
+        <div class="caption">Soft smile</div>
+      </article>
+
+      <article class="card reveal-hidden" style="grid-column:1/-1" role="button" tabindex="0">
+        <img loading="lazy" src="myimages/mywife3.jpg" alt="Her featured">
+        <div class="caption">Featured portrait</div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="cats" aria-labelledby="catsTitle">
+  <div class="container">
+    <div class="section-title">
+      <h2 id="catsTitle" class="glow">My Cats — Quiet Strength</h2>
+    </div>
+    <p class="subtitle">Independent. Calm. Watchful.</p>
+
+    <div class="grid" id="catsGrid">
+      <article class="card reveal-hidden" role="button" tabindex="0"><img loading="lazy" src="myimages/0c31d4bd-e887-4d00-a012-c589174b2761.jpg" alt="Cat 1"><div class="caption">Scout</div></article>
+      <article class="card reveal-hidden" role="button" tabindex="0"><img loading="lazy" src="myimages/347383a9-20a4-41c6-8cc2-acb92f24b6d2.jpg" alt="Cat 2"><div class="caption">Moth</div></article>
+      <article class="card reveal-hidden" role="button" tabindex="0"><img loading="lazy" src="myimages/IMG_20251219_200926.jpg" alt="Cat 3"><div class="caption">Quiet</div></article>
+      <article class="card reveal-hidden" role="button" tabindex="0"><img loading="lazy" src="myimages/IMG_20260109_153722.jpg" alt="Cat 4"><div class="caption">Nap</div></article>
+      <article class="card reveal-hidden" role="button" tabindex="0"><img loading="lazy" src="myimages/IMG_20260201_142919 (1).jpg" alt="Cat 5"><div class="caption">Paws</div></article>
+      <article class="card reveal-hidden" role="button" tabindex="0"><img loading="lazy" src="myimages/IMG_20260201_175403.jpg" alt="Cat 6"><div class="caption">Night</div></article>
+    </div>
+  </div>
+</section>
+
+<section id="about" aria-labelledby="aboutTitle">
+  <div class="container">
+    <div class="section-title">
+      <h2 id="aboutTitle" class="glow">About</h2>
+    </div>
+    <p class="subtitle">I build systems, relationships, and long-term foundations.</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">
+      <div>
+        <p style="color:var(--muted)">Engineer by training. Builder by habit. I design structure first, then fill it with life.</p>
+      </div>
+      <div>
+        <ul style="color:var(--muted);font-size:0.98rem">
+          <li>Web Design</li>
+          <li>Game Development</li>
+          <li>Structured Thinking</li>
+          <li>Future-Oriented Growth</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="values" aria-labelledby="valuesTitle">
+  <div class="container">
+    <div class="section-title">
+      <h2 id="valuesTitle" class="glow">Values</h2>
+    </div>
+
+    <div class="values-grid">
+      <div class="value-pill reveal-hidden"><h3>Discipline</h3><p>Consistency & routines</p></div>
+      <div class="value-pill reveal-hidden"><h3>Loyalty</h3><p>Long-term care</p></div>
+      <div class="value-pill reveal-hidden"><h3>Respect</h3><p>For people & craft</p></div>
+      <div class="value-pill reveal-hidden"><h3>Vision</h3><p>Clear horizons</p></div>
+    </div>
+  </div>
+</section>
+
+<footer style="padding:60px 0;text-align:center;color:var(--muted);">
+  Built with intention — © Miguel Caronan
+</footer>
+
+</main>
+
+<script>
+/* detect reduced motion preference */
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Ambient canvas: DPR-aware, debounced resize, visibility-aware */
+(function ambient(){
+  if(reduceMotion) return;
+  const canvas = document.getElementById('ambient');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, dpr = Math.max(1, window.devicePixelRatio || 1);
+  let orbs = [];
+  let rafId = null;
+
+  function rand(min,max){ return Math.random()*(max-min)+min; }
+
+  class Orb {
+    constructor(){
+      this.r = rand(30,110);
+      this.x = rand(-this.r, innerWidth + this.r);
+      this.y = rand(-this.r, innerHeight + this.r);
+      this.vx = rand(-0.08,0.08);
+      this.vy = rand(-0.02,0.02);
+      this.h = rand(180,280);
+      this.s = rand(10,40);
+      this.l = rand(40,70);
+      this.alpha = rand(0.02,0.08);
+    }
+    draw(){
+      const g = ctx.createRadialGradient(this.x, this.y, this.r*0.1, this.x, this.y, this.r);
+      g.addColorStop(0, `hsla(${this.h},${this.s}%,${this.l}%,${this.alpha})`);
+      g.addColorStop(1, `hsla(${this.h},${this.s}%,${this.l}%,0)`);
+      ctx.beginPath();
+      ctx.fillStyle = g;
+      ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fill();
+    }
+    step(){
+      this.x += this.vx;
+      this.y += this.vy;
+      if(this.x < -this.r) this.x = innerWidth + this.r;
+      if(this.x > innerWidth + this.r) this.x = -this.r;
+      if(this.y < -this.r) this.y = innerHeight + this.r;
+      if(this.y > innerHeight + this.r) this.y = -this.r;
+    }
+  }
+
+  function initOrbs(){
+    orbs = [];
+    const count = Math.max(6, Math.floor((innerWidth*innerHeight)/200000));
+    for(let i=0;i<count;i++) orbs.push(new Orb());
+  }
+
+  function fit(){
+    dpr = Math.max(1, window.devicePixelRatio || 1);
+    canvas.width = Math.floor(innerWidth * dpr);
+    canvas.height = Math.floor(innerHeight * dpr);
+    canvas.style.width = innerWidth + 'px';
+    canvas.style.height = innerHeight + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    initOrbs();
+  }
+
+  let resizeTimer;
+  window.addEventListener('resize', ()=>{ clearTimeout(resizeTimer); resizeTimer = setTimeout(()=>{ fit(); }, 120); });
+
+  function frame(){
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    for(const o of orbs){ o.draw(); o.step(); }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.hidden){
+      if(rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+    } else {
+      if(!rafId) frame();
+    }
+  });
+
+  fit();
+  frame();
+})();
+
+/* Intersection reveal (uses CSS classes, no injected styles) */
+(function reveal(){
+  const items = document.querySelectorAll('.card, .hero-inner, .value-pill');
+  if(reduceMotion){
+    items.forEach(i=> i.classList.add('reveal'));
+    return;
+  }
+  const observer = new IntersectionObserver((entries, obs)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add('reveal');
+        obs.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  items.forEach(i=>{
+    // ensure initial hidden state
+    if(!i.classList.contains('reveal')) i.classList.add('reveal-hidden');
+    observer.observe(i);
+  });
+})();
+
+/* Parallax: optimized with ticking + cached element positions + debounce on resize */
+(function parallax(){
+  if(reduceMotion) return;
+  const pEls = Array.from(document.querySelectorAll('[data-parallax]'));
+  if(!pEls.length) return;
+
+  // cache positions
+  const items = pEls.map(el => ({
+    el,
+    speed: parseFloat(el.dataset.speed) || 0.12,
+    top: 0
+  }));
+
+  function computePositions(){
+    items.forEach(item => {
+      const rect = item.el.getBoundingClientRect();
+      item.top = rect.top + window.scrollY;
+    });
+  }
+
+  computePositions();
+
+  let ticking = false;
+  function onScroll(){
+    if(ticking) return;
+    ticking = true;
+    requestAnimationFrame(()=> {
+      const sc = window.scrollY;
+      items.forEach(item => {
+        const offset = (sc - item.top) * item.speed;
+        item.el.style.transform = `translateY(${offset}px)`;
+      });
+      ticking = false;
+    });
+  }
+
+  let resizeDeb = null;
+  window.addEventListener('resize', ()=> {
+    clearTimeout(resizeDeb);
+    resizeDeb = setTimeout(()=> computePositions(), 140);
+  }, { passive: true });
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  // initial update
+  requestAnimationFrame(()=> onScroll());
+})();
+
+/* Page transition overlay for nav clicks (keeps current behavior) */
+(function pageTransitions(){
+  const overlay = document.getElementById('overlay');
+  const navLinks = document.querySelectorAll('nav a');
+
+  navLinks.forEach(a=>{
+    a.addEventListener('click', (e)=>{
+      const href = a.getAttribute('href');
+      if(!href || !href.startsWith('#')) return;
+      e.preventDefault();
+      overlay.classList.add('show');
+      setTimeout(()=>{
+        location.hash = href;
+        setTimeout(()=> overlay.classList.remove('show'), 500);
+      }, 420);
+    }, { passive: true });
+  });
+
+  window.addEventListener('load', ()=>{
+    overlay.classList.add('show');
+    setTimeout(()=> overlay.classList.remove('show'), 520);
+  });
+})();
+
+/* small UX: heroPhoto mousemove for parallax; disabled if user prefers reduced motion */
+(function heroFloat(){
+  if(reduceMotion) return;
+  const heroPhoto = document.getElementById('heroPhoto');
+  if(!heroPhoto) return;
+  document.addEventListener('mousemove', e=>{
+    const cx = innerWidth/2, cy = innerHeight/2;
+    const dx = (e.clientX - cx) / cx;
+    const dy = (e.clientY - cy) / cy;
+    heroPhoto.style.transform = `translate3d(${dx*6}px, ${dy*6}px, 0)`;
+  }, { passive: true });
+})();
+
+/* Ensure keyboard accessibility for cards (Enter / Space triggers click on internal image if any) */
+(function cardKeyboard(){
+  const cards = document.querySelectorAll('.card[tabindex]');
+  cards.forEach(card=>{
+    card.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        const img = card.querySelector('img');
+        if(img) img.scrollIntoView({behavior:'smooth', block:'center'});
+        // If you later add a lightbox, trigger it here.
+      }
+    });
+  });
+})();
+
+</script>
+</body>
+</html>
